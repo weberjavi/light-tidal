@@ -199,7 +199,28 @@ class SpeakerRelayTest {
     fun `when the cast ends the address stops working`() {
         val uri = URI(address())
         relay.release("127.0.0.1")
-        assertTrue(runCatching { Socket(uri.host, uri.port).close() }.isFailure)
+        // The OS may finish a TCP handshake while the blocked accept() wakes
+        // up. Even that connection must receive no bytes or reach the origin.
+        val deadline = System.nanoTime() + 2_000_000_000L
+        while (true) {
+            val socket = try {
+                Socket(uri.host, uri.port)
+            } catch (_: java.net.ConnectException) {
+                break
+            }
+            socket.use {
+                it.soTimeout = 2_000
+                val first = try {
+                    it.getOutputStream().write("GET ${uri.rawPath} HTTP/1.1\r\nHost: phone\r\n\r\n".toByteArray())
+                    it.getInputStream().read()
+                } catch (_: SocketException) {
+                    -1
+                }
+                assertEquals(-1, first)
+            }
+            assertTrue(System.nanoTime() < deadline, "Relay port stayed open after release")
+        }
+        assertTrue(heard.isEmpty())
     }
 
     @Test
