@@ -260,6 +260,18 @@ object Catalogue {
         read
     }
 
+    /** Drop account-specific metadata and the saved queue on sign-out. */
+    suspend fun forgetAccount() {
+        synchronized(albums) { albums.clear() }
+        playlistCards.value = emptyMap()
+        albumLabels.value = emptyMap()
+        followsHere.value = emptyMap()
+        playlistFacts.value = emptyMap()
+        queueIds = emptyList()
+        queue = emptyList()
+        withContext(Dispatchers.IO) { file?.delete() }
+    }
+
     /** Keep [tracks], the saved slice of the queue, when they differ from what is kept. */
     suspend fun keepQueue(tracks: List<Track>) {
         val ids = tracks.map { it.id }

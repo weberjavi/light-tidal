@@ -708,7 +708,7 @@ private fun SimpleLightScreen<*>.homeLines(page: IndexPage): List<IndexEntry> {
     val downloadGlyph = AppIcons.Downloaded
     val likedGlyph = AppIcons.Favorite
     val liked = likedTabs(holdings, downloaded)
-    // A catalogue's lists are its own, read from it: Qobuz's Tracks, Releases, Artists, Favorites, Following.
+    // The catalogue supplies its own lists of saved music.
     val catalogue = App.serverClient.collectAsState().value is CatalogueServer
     return layout.listed.mapNotNull { category ->
         // Under Downloaded, each only with something downloaded to show. What
@@ -719,9 +719,9 @@ private fun SimpleLightScreen<*>.homeLines(page: IndexPage): List<IndexEntry> {
             HomeCategory.ARTISTS, HomeCategory.ALBUMS, HomeCategory.SONGS -> !downloaded || holdings.downloads
             HomeCategory.GENRES -> (if (downloaded) holdings.downloadedGenres else holdings.genres).isNotEmpty()
             HomeCategory.FAVORITES -> if (catalogue) !downloaded else liked.isNotEmpty()
-            HomeCategory.RECENT, HomeCategory.FOLLOWING, HomeCategory.PURCHASED, HomeCategory.LABELS -> catalogue && !downloaded
-            // A catalogue's library home has it from the start, as Qobuz's has: its page says how to fill it.
-            HomeCategory.DOWNLOADED -> !downloaded && (holdings.downloads || catalogue)
+            HomeCategory.RECENT, HomeCategory.FOLLOWING -> catalogue && !downloaded
+            HomeCategory.PURCHASED, HomeCategory.LABELS -> false
+            HomeCategory.DOWNLOADED -> !downloaded && holdings.downloads
         }
         if (!available) return@mapNotNull null
         // Only one kind liked: still Favorites here, but straight to that list rather

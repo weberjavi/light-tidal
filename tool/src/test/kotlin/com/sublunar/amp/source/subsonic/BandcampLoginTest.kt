@@ -38,7 +38,7 @@ class BandcampLoginTest {
     fun `it reads as a refused login everywhere a failure is read`() {
         val refused = SubsonicException("Server returned HTTP 500.", 500, loginRefused = true)
         assertTrue(isAuthFailure(refused))
-        assertEquals("The server refused the login. Sign in again in Sources.", syncErrorMessage(refused))
+        assertEquals("Sign in again in Settings → Account.", syncErrorMessage(refused))
         assertTrue(answeredBy(refused), "a server that turned the login away is there")
         assertEquals(WriteResult.Refused("The server refused the login"), writeResultOf(refused))
     }

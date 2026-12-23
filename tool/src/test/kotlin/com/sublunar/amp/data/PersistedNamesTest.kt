@@ -14,12 +14,12 @@ class PersistedNamesTest {
 
     @Test
     fun `kinds of source are stored by name`() {
-        assertEquals(listOf("SUBSONIC", "PLEX", "JELLYFIN", "LOCAL", "QOBUZ"), SourceKind.entries.map { it.name })
+        assertEquals(listOf("SUBSONIC", "PLEX", "JELLYFIN", "LOCAL", "TIDAL"), SourceKind.entries.map { it.name })
     }
 
     @Test
     fun `formats are stored by id, and anything else reads as the default`() {
-        assertEquals(listOf("mp3", "opus", "flac", "raw"), StreamFormat.entries.map { it.id })
+        assertEquals(listOf("mp3", "opus", "flac", "raw", "aac"), StreamFormat.entries.map { it.id })
         assertEquals(StreamFormat.OPUS, StreamFormat.DEFAULT)
         assertEquals(StreamFormat.OPUS, StreamFormat.fromId(null))
         assertEquals(StreamFormat.OPUS, StreamFormat.fromId("x"))

@@ -10,13 +10,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // The LP3 keyboard and the Tool Manager library, which the SDK pulls from
-        // JitPack; no credentials needed. Light's groups only: anyone can publish
-        // to JitPack, so it is never a fallback.
+        // Restrict JitPack to the Light SDK dependencies and the emulator’s DAV library.
         maven {
             name = "JitPack"
             url = uri("https://jitpack.io")
             content {
+                includeModule("com.github.bitfireAT", "dav4jvm")
                 includeGroup("com.github.lightphone")
                 includeGroup("com.github.lightphone.light-tool-manager")
             }
@@ -25,11 +24,14 @@ dependencyResolutionManagement {
     versionCatalogs {
         create("libs") {
             from(files("light-sdk/gradle/libs.versions.toml"))
+            // The SDK uses Kotlin 2.3. Its bundled AGP 8.12 uses an older R8
+            // that cannot read Kotlin 2.3 metadata when shrinking the APK.
+            version("agp", "8.13.2")
         }
     }
 }
 
-rootProject.name = "light-amp"
+rootProject.name = "light-tidal"
 
 // Light's SDK is the `light-sdk` submodule, used exactly as Light publishes it.
 val sdkDir = file("light-sdk")

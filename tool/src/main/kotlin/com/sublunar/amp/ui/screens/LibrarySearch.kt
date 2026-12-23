@@ -138,7 +138,7 @@ internal fun SimpleLightScreen<*>.SearchView() {
             // Lobuz: which search this is, while nothing is typed.
             placeholder = when {
                 catalogue && librarySearch -> "Search Library"
-                catalogue -> "Search Qobuz"
+                catalogue -> "Search TIDAL"
                 else -> "Search"
             },
             // While typing, where the next key lands; a tap or drag in the

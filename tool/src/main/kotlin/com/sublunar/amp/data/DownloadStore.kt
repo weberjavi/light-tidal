@@ -284,6 +284,7 @@ internal fun copyAtMost(input: InputStream, output: OutputStream, ceiling: Long,
 val StreamFormat.suffix: String
     get() = when (this) {
         StreamFormat.MP3 -> "mp3"
+        StreamFormat.AAC -> "m4a"
         StreamFormat.OPUS -> "opus"
         StreamFormat.FLAC -> "flac"
         // "raw" is whatever the server holds; the container is unknown up front,

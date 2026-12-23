@@ -258,7 +258,7 @@ class OutputScreen(sealed: SealedLightActivity) : AmpScreen<Unit>(sealed) {
                 val onlyUnplayable = rows.isEmpty() &&
                     families.listOrder.any { !steerable(it) && found[it.id].orEmpty().isNotEmpty() }
                 turnedAway?.let { name ->
-                    item { OutputNote("$name won't let Lobuz play. A Mac lets it when AirPlay Receiver allows anyone on the network.") }
+                    item { OutputNote("$name won't let Ebb play. A Mac lets it when AirPlay Receiver allows anyone on the network.") }
                 }
                 if (lanHidden) {
                     item { OutputNote("Network speakers need Wi-Fi.") }

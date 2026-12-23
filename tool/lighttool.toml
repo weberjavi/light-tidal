@@ -1,22 +1,16 @@
 [tool]
-id = "com.sublunar.lobuz"
-label = "Lobuz"
-versionCode = 13
-versionName = "0.9.3"
+id = "com.weberjavi.ebb"
+label = "Ebb"
+versionCode = 1
+versionName = "0.1.0"
 orientation = "portrait"
 permissions = [
     "android.permission.INTERNET",
+    "android.permission.CAMERA",
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.WAKE_LOCK",
-    # Reads Light's Music tool's songs, as Local Music's second library.
-    "android.permission.READ_MEDIA_AUDIO",
 ]
-# detached-audio: the plugin wires LightAudioService and its foreground
-# permissions into this tool's manifest.
-# cleartext-http: a self-hosted server on a home network usually speaks plain
-# http://, and without this Android refuses every such request.
-# No tool-manager-provider, as Amp has: Lobuz takes no music, playlists or
-# sign-ins from a computer, so the Tool Manager has nothing of its to show.
+# The SDK plays through the app's local loopback stream proxy.
 capabilities = ["detached-audio", "cleartext-http"]
 # A large library's lists and queue fit in Android's normal 128 MB heap only
 # just; this lets Amp grow to 256 MB on the LP3 before it runs out.

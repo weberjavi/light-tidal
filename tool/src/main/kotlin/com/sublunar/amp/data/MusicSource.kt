@@ -31,8 +31,8 @@ enum class SourceKind {
     /** The phone's own music folder — the same files the Light Music app plays. */
     LOCAL,
 
-    /** A Qobuz account: its favorites and playlists, streamed. */
-    QOBUZ,
+    /** A TIDAL account with a paired session. */
+    TIDAL,
 }
 
 /**
@@ -365,6 +365,7 @@ data class MusicSource(
     private val smallDefault: StreamFormat get() = when {
         streamFormats.isEmpty() -> StreamFormat.RAW
         StreamFormat.DEFAULT in streamFormats -> StreamFormat.DEFAULT
+        StreamFormat.AAC in streamFormats -> StreamFormat.AAC
         StreamFormat.MP3 in streamFormats -> StreamFormat.MP3
         else -> streamFormats.first()
     }

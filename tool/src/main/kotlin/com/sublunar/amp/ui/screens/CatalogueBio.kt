@@ -182,7 +182,7 @@ class ReleaseInfoScreen(
         LibrarySubPage {
             AppHeader(onBack = { goBack() }, title = title, titleContent = { TitleCard(title, "Release") })
             when {
-                shown == null && failed.value -> EmptyState("Qobuz didn't answer")
+                shown == null && failed.value -> EmptyState("TIDAL didn't answer")
                 shown == null -> CenteredNote("Loading…")
                 else -> ScrollableList {
                     if (shown.facts.isNotEmpty()) {

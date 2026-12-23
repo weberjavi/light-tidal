@@ -2,8 +2,6 @@ package com.sublunar.amp.ui.screens
 
 import com.thelightphone.sdk.ui.LightBarButton
 import com.thelightphone.sdk.ui.LightBottomBar
-import androidx.compose.foundation.layout.fillMaxSize
-import com.sublunar.amp.ui.components.listPadding
 import com.sublunar.amp.data.Catalogue
 import com.sublunar.amp.data.shuffled
 import com.thelightphone.sdk.SimpleLightScreen
@@ -44,10 +42,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * A new playlist, with what Qobuz's app asks of one, as Light's settings are:
- * its title, already filled in, and description, each typed on its own; its
- * mode, picked; then CREATE, in the footer. [trackIds] go in it as it is made;
- * [onCreated] runs once it is.
+ * New TIDAL playlists start private. Submit the title and description with the selected songs.
  */
 class CataloguePlaylistNewScreen(
     sealed: SealedLightActivity,
@@ -56,7 +51,6 @@ class CataloguePlaylistNewScreen(
 ) : AmpScreen<Unit>(sealed) {
 
     // On the screen, so typing and picking come back to them.
-    private val mode = mutableStateOf(PlaylistMode.PRIVATE)
     private val title = mutableStateOf<String?>(null)
     private val description = mutableStateOf("")
 
@@ -77,11 +71,7 @@ class CataloguePlaylistNewScreen(
                             enterText("Description", description.value, TextKind.NAME) { typed -> description.value = typed.trim() }
                         })
                     }
-                    item(key = "mode") {
-                        TextRow(title = "Mode", value = mode.value.label, onClick = {
-                            go { PlaylistModeScreen(it, mode.value) { picked -> mode.value = picked } }
-                        })
-                    }
+                    item(key = "mode") { TextRow(title = "Visibility", value = "Private") }
                 }
             }
             LightBottomBar(items = listOf(LightBarButton.Text(text = "CREATE", onClick = { create(name) })))
@@ -89,33 +79,11 @@ class CataloguePlaylistNewScreen(
     }
 
     private fun create(name: String) {
-        PlaylistDrafts.put(name, PlaylistDraft(description.value, mode.value))
+        PlaylistDrafts.put(name, PlaylistDraft(description.value, PlaylistMode.PRIVATE))
         // The songs are part of the create — see newPlaylist.
         App.scope.launch { App.playlists.createPlaylist(name, trackIds) }
         goBack()
         onCreated()
-    }
-}
-
-/** A new playlist's mode, picked: the choice applies and closes, as Sort by's. */
-class PlaylistModeScreen(
-    sealed: SealedLightActivity,
-    private val current: PlaylistMode,
-    private val onPick: (PlaylistMode) -> Unit,
-) : AmpScreen<Unit>(sealed) {
-
-    @Composable
-    override fun Content() {
-        ListScreen(onBack = { goBack() }, title = "Mode", subtitle = "New Playlist", headingRows = true) {
-            Column(modifier = Modifier.fillMaxSize().padding(listPadding())) {
-                PlaylistMode.entries.forEach { each ->
-                    TextRow(title = each.label, checked = each == current) {
-                        onPick(each)
-                        goBack()
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -169,7 +137,7 @@ class CataloguePlaylistAddScreen(
             } catch (e: Exception) {
                 Log.w("AmpSync", "playlist follow failed: ${e.logName()}")
                 Catalogue.followedHere("pl-$playlistId", !follow)
-                App.tell("Qobuz didn't answer")
+                App.tell("TIDAL didn't answer")
             }
         }
     }

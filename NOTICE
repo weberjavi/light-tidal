@@ -1,3 +1,9 @@
+Ebb is an independent TIDAL player derived from Lobuz and Amp.
+The Ebb fork replaces the music service, account flow and app identity.
+Lobuz by sublunarian is available at https://github.com/sublunarian/light-lobuz.
+
+Original Lobuz notice
+
 Lobuz, an unofficial Qobuz version of Amp. This application uses the Qobuz
 API but is not certified by Qobuz.
 

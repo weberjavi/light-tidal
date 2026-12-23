@@ -6,6 +6,7 @@ import com.sublunar.amp.data.StreamFormat
 /** The MIME type a stream in [format] is taken to be when the server can't be asked. */
 internal fun assumedMime(format: StreamFormat): String = when (format) {
     StreamFormat.MP3 -> "audio/mpeg"
+    StreamFormat.AAC -> "audio/mp4"
     StreamFormat.OPUS -> "audio/ogg"
     StreamFormat.FLAC -> "audio/flac"
     // Unknown container up front; the DLNA wildcard lets the device sniff.

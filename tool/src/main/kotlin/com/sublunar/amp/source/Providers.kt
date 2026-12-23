@@ -1,13 +1,13 @@
 package com.sublunar.amp.source
 
-import com.sublunar.amp.data.SentLogin
 import com.sublunar.amp.data.MusicSource
+import com.sublunar.amp.data.SentLogin
 import com.sublunar.amp.data.SourceKind
 import com.sublunar.amp.source.jellyfin.JellyfinProvider
 import com.sublunar.amp.source.local.LocalProvider
 import com.sublunar.amp.source.plex.PlexProvider
-import com.sublunar.amp.source.qobuz.QobuzProvider
 import com.sublunar.amp.source.subsonic.SubsonicProvider
+import com.sublunar.amp.source.tidal.TidalProvider
 
 /**
  * Every kind of source Amp knows, in the order they are offered.
@@ -16,15 +16,15 @@ import com.sublunar.amp.source.subsonic.SubsonicProvider
  * its [SourceKind] entry, which is the name its sources are stored under.
  */
 object Providers {
-    val all: List<SourceProvider> = listOf(QobuzProvider, LocalProvider, PlexProvider, JellyfinProvider, SubsonicProvider)
+    val all: List<SourceProvider> = listOf(TidalProvider, LocalProvider, PlexProvider, JellyfinProvider, SubsonicProvider)
 
     private val byKind = all.associateBy { it.kind }
 
     /**
-     * Lobuz offers Qobuz alone. The other kinds stay known, so the code
+     * Ebb offers TIDAL alone. The other kinds stay known, so the code
      * shared with Amp keeps working, but none of them can be added.
      */
-    private val addOrder: List<SourceProvider> = listOf(QobuzProvider)
+    private val addOrder: List<SourceProvider> = listOf(TidalProvider)
 
     /** The provider for [kind]. Every kind has one — ProvidersTest fails the build otherwise. */
     fun of(kind: SourceKind): SourceProvider = byKind.getValue(kind)

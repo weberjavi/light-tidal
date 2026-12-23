@@ -1,6 +1,6 @@
 package com.sublunar.amp
 
-import com.sublunar.lobuz.BuildConfig
+import com.weberjavi.ebb.BuildConfig
 import com.sublunar.amp.data.ToolManagerFolders
 import com.sublunar.amp.art.ArtworkLoader
 import com.sublunar.amp.art.ArtworkNeed
@@ -318,6 +318,7 @@ object App {
     private suspend fun forgetSource(source: MusicSource) {
         // Whatever it still had queued goes first, so nothing below is undone
         // by a transfer landing a moment later.
+        if (source.supportsCatalogue) com.sublunar.amp.data.Catalogue.forgetAccount()
         downloader.forget(source.id)
         val db = databaseFor(source)
         // Named before the tables go: the covers on disk can only be found
@@ -558,7 +559,7 @@ object App {
         // Before anything else can log or crash: see Log. Once per process.
         Log.attach(
             context.filesDir,
-            header = "Amp ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.BUILD_TYPE}, " +
+            header = "Ebb ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) ${BuildConfig.BUILD_TYPE}, " +
                 "LightOS ${android.os.Build.DISPLAY}, Android ${android.os.Build.VERSION.RELEASE}, " +
                 "heap ${Runtime.getRuntime().maxMemory() shr 20} MB",
         )

@@ -1,6 +1,11 @@
 package com.sublunar.amp.ui.screens
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -8,8 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import com.sublunar.amp.source.AddEntry
 import com.sublunar.amp.ui.LightType
+import com.sublunar.amp.ui.PlayerTheme
 import com.sublunar.amp.ui.components.AppText
 import com.sublunar.amp.ui.components.HEADING_ROW_PX
 import com.sublunar.amp.ui.components.ListScreen
@@ -18,22 +26,42 @@ import com.sublunar.amp.ui.components.TextRole
 import com.sublunar.amp.ui.components.rowClickable
 import com.sublunar.amp.ui.px
 import com.sublunar.amp.ui.pxSp
+import com.thelightphone.sdk.ui.LightBarButton
+import com.thelightphone.sdk.ui.LightBottomBar
+import com.thelightphone.sdk.ui.LightThemeTokens
+import kotlin.math.PI
+import kotlin.math.sin
 
-/**
- * First run: pick where the music comes from, on a page laid out as Add
- * Source is, with nothing to go back to.
- *
- * The kinds are offered as equals, none of them the default. Each choice opens
- * the same screen Settings uses to add that kind of source, so there is one
- * setup flow per kind.
- */
+/** First launch and the signed-out state share a single account action. */
 @Composable
-fun WelcomeContent(
-    /** The ways to add a source — Providers.addEntries, the same as Add Source. */
-    entries: List<AddEntry>,
-    onChoose: (AddEntry) -> Unit,
-) {
-    SourceChoices("Where is your music?", entries, onChoose, onBack = null)
+fun WelcomeContent(entries: List<AddEntry>, onChoose: (AddEntry) -> Unit) {
+    val service = entries.single()
+    PlayerTheme(library = true) {
+        Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                val ink = LightThemeTokens.colors.content
+                Canvas(Modifier.fillMaxWidth(0.52f).height(px(216))) {
+                    val spacing = size.width / 37
+                    for (i in 0..36) {
+                        val phase = i / 36.0 * PI
+                        val envelope = sin(phase) * (0.62 + 0.38 * sin(phase * 5 - 0.6))
+                        val center = size.height * (0.5f + 0.12f * sin(phase * 3).toFloat())
+                        val half = size.height * 0.40f * envelope.toFloat()
+                        val x = (i + 0.5f) * spacing
+                        drawLine(ink, Offset(x, center - half), Offset(x, center + half), spacing * 0.53f, StrokeCap.Round)
+                    }
+                }
+                Spacer(Modifier.height(px(50)))
+                AppText("Ebb", pxSp(124), role = TextRole.Heading, exact = true)
+                AppText("Music from " + service.label, pxSp(LightType.FINE_PX), dim = true)
+            }
+            LightBottomBar(items = listOf(LightBarButton.Text("SIGN IN", onClick = { onChoose(service) })))
+        }
+    }
 }
 
 /**

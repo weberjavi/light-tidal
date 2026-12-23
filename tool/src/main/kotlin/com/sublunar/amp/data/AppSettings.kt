@@ -107,7 +107,7 @@ enum class PlaylistTrackSort(val label: String, val descendingByNature: Boolean 
     RECENTLY_ADDED("Recently Added", descendingByNature = true),
     ALBUM("Release"),
     ARTIST("Artist"),
-    LABEL("Label"),
+    LABEL("Label", offered = false),
     TITLE("Title", offered = false),
     RELEASE_DATE("Release Date", descendingByNature = true, offered = false),
 }

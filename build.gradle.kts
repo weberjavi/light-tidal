@@ -16,7 +16,7 @@ ext["minSdk"] = 34
 // inside that file, so this keeps side-loaded builds behaving like store ones.
 ext["targetSdk"] = 34
 ext["jvmTarget"] = "17"
-ext["lintVersion"] = "31.12.3"
+ext["lintVersion"] = "31.13.2"
 
 val localProperties = java.util.Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }

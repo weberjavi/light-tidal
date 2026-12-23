@@ -41,4 +41,4 @@ internal fun syncErrorFixedInSettings(e: Exception): Boolean {
     return failure.refusedLogin || failure.status in listOf(401, 403, 404)
 }
 
-private const val LOGIN_REFUSED = "The server refused the login. Sign in again in Sources."
+private const val LOGIN_REFUSED = "Sign in again in Settings → Account."

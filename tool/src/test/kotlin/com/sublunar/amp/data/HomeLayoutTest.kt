@@ -21,7 +21,7 @@ import kotlinx.coroutines.runBlocking
 class HomeLayoutTest {
 
     @Test
-    fun `by default every category, Qobuz's lists in its own order`() {
+    fun `by default every category, TIDAL's lists in its own order`() {
         val layout = HomeLayout.DEFAULT
         assertEquals(
             listOf(RECENT, PLAYLISTS, SONGS, ALBUMS, ARTISTS, LABELS, FAVORITES, FOLLOWING, DOWNLOADED, PURCHASED, GENRES),

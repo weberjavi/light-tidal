@@ -167,7 +167,7 @@ class BootScreen(private val sealed: SealedLightActivity) : LightScreen<Unit, Bo
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                AppText("amp", pxSp(LightType.HEADING_PX))
+                AppText("Ebb", pxSp(LightType.HEADING_PX))
             }
         }
     }

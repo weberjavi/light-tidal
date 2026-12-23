@@ -105,7 +105,7 @@ class CatalogueLabelsScreen(sealed: SealedLightActivity) : AmpScreen<Unit>(seale
                 },
             )
             when {
-                labels == null && failed.value -> EmptyState("Qobuz didn't answer")
+                labels == null && failed.value -> EmptyState("TIDAL didn't answer")
                 labels == null -> CenteredNote("Loading…")
                 labels.isEmpty() -> EmptyState("No labels in your library")
                 else -> {
@@ -217,7 +217,7 @@ class CatalogueLabelScreen(
             header = { AppHeader(onBack = { goBack() }, title = title, titleShown = shown == null || nameScrolledAway) },
           ) {
             when {
-                shown == null && failed.value -> EmptyState("Qobuz didn't answer")
+                shown == null && failed.value -> EmptyState("TIDAL didn't answer")
                 shown == null -> CenteredNote("Loading…")
                 else -> CompositionLocalProvider(LocalHeadedLists provides true) {
                     ScrollableList(state = listState, fadingBar = true, barTopPx = if (bleeds) HEADER_BAR_PX else 0) {
@@ -377,7 +377,7 @@ class CatalogueLabelAddScreen(
             } catch (e: Exception) {
                 Log.w("AmpSync", "label follow failed: ${e.logName()}")
                 Catalogue.followedHere("lb-$id", !follow)
-                App.tell("Qobuz didn't answer")
+                App.tell("TIDAL didn't answer")
             }
         }
     }

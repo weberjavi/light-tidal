@@ -171,11 +171,11 @@ internal fun searchSwitchButtons(onSearch: () -> Unit): List<LightBarButton?> {
     val flip = { if (library) LibrarySearchState.searching.value = false else prepareLibrarySearch() }
     return listOf(
         null,
-        LightBarButton.Text(if (library) "SEARCH LIBRARY" else "SEARCH QOBUZ", onClick = onSearch),
+        LightBarButton.Text(if (library) "SEARCH LIBRARY" else "SEARCH TIDAL", onClick = onSearch),
         LightBarButton.LightIcon(
             if (library) LightIcons.TOGGLE_STATE_ON else LightIcons.TOGGLE_STATE_OFF,
             onClick = flip,
-            contentDescription = if (library) "Search Qobuz instead" else "Search the library instead",
+            contentDescription = if (library) "Search TIDAL instead" else "Search the library instead",
             sizeUnits = SWITCH_UNITS,
         ),
     )

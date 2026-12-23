@@ -22,7 +22,7 @@ import kotlinx.serialization.json.Json
  */
 object LyricsRepository {
 
-    private const val USER_AGENT = "Amp (Light Phone III music player)"
+    private const val USER_AGENT = "Ebb (Light Phone III music player)"
     private const val LRCLIB = "https://lrclib.net/api"
 
     private val http by lazy { NetworkGate.httpClient { expectSuccess = false } }

@@ -2,7 +2,7 @@ package com.sublunar.amp.playback.output.airplay
 
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import com.sublunar.lobuz.BuildConfig
+import com.weberjavi.ebb.BuildConfig
 import com.sublunar.amp.data.RepeatMode
 import com.sublunar.amp.data.Track
 import com.sublunar.amp.log.Log
@@ -870,7 +870,7 @@ internal class AirPlayOutput(private val host: OutputHost) : Output {
     }
 
     private fun openSession(r: AirPlayReceiver): RaopSession? {
-        val userAgent = "Amp/${BuildConfig.VERSION_NAME}"
+        val userAgent = "Ebb/${BuildConfig.VERSION_NAME}"
         val pairing = when {
             r.pairsWithCode && r.id in noCodeNeeded -> Ap2Pairing.Transient
             r.pairsWithCode -> Ap2Pairing.Kept(
@@ -1333,7 +1333,7 @@ internal class AirPlayOutput(private val host: OutputHost) : Output {
         const val PAIRING_TIMEOUT_MS = 120_000
 
         /** What an Apple TV lists Amp under once paired. */
-        const val PAIRED_NAME = "Amp"
+        const val PAIRED_NAME = "Ebb"
 
         /** AirPlay's volume runs from −30 dB to 0, with −144 for silence. */
         fun dbFor(level: Float): Double = if (level <= 0f) RaopSession.MUTE_DB else -30.0 + 30.0 * level.coerceAtMost(1f)

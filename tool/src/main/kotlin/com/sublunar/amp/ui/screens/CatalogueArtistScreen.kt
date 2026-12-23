@@ -156,7 +156,7 @@ class CatalogueArtistScreen(
                 header = { AppHeader(onBack = { goBack() }, title = title, titleShown = shown == null || nameScrolledAway) },
             ) {
                 when {
-                    shown == null && failed.value -> EmptyState("Qobuz didn't answer")
+                    shown == null && failed.value -> EmptyState("TIDAL didn't answer")
                     shown == null -> CenteredNote("Loading…")
                     // Most Popular, the latest release and each row a list under its own heading.
                     else -> CompositionLocalProvider(LocalHeadedLists provides true) {
@@ -687,7 +687,7 @@ class CatalogueReleasesScreen(
                 },
             )
             when {
-                shown == null && failed.value -> EmptyState("Qobuz didn't answer")
+                shown == null && failed.value -> EmptyState("TIDAL didn't answer")
                 shown == null -> CenteredNote("Loading…")
                 shown.isEmpty() -> EmptyState(if (picked != null) "No $picked releases" else "No releases")
                 view == CatalogueView.GRID -> ScrollableList(state = listState) {
@@ -781,7 +781,7 @@ open class CatalogueListScreen(
         LibrarySubPage {
             AppHeader(onBack = { goBack() }, title = title)
             when {
-                shown == null && failed.value -> EmptyState("Qobuz didn't answer")
+                shown == null && failed.value -> EmptyState("TIDAL didn't answer")
                 shown == null -> CenteredNote("Loading…")
                 shown.isEmpty() -> EmptyState(emptyNote)
                 else -> {

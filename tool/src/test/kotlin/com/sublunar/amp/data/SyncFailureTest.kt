@@ -31,8 +31,8 @@ class SyncFailureTest {
     fun `a 401 or 403 is the login refused, and says where to fix it`() {
         val plex = PlexException("Plex says 401 for /x", 401)
         val jellyfin = JellyfinException("Jellyfin says 403 for /x", 403)
-        assertEquals("The server refused the login. Sign in again in Sources.", syncErrorMessage(plex))
-        assertEquals("The server refused the login. Sign in again in Sources.", syncErrorMessage(jellyfin))
+        assertEquals("Sign in again in Settings → Account.", syncErrorMessage(plex))
+        assertEquals("Sign in again in Settings → Account.", syncErrorMessage(jellyfin))
         assertTrue(isAuthFailure(plex))
         assertTrue(isAuthFailure(jellyfin))
     }
@@ -43,7 +43,7 @@ class SyncFailureTest {
         for (code in listOf(40, 41, 44)) {
             val refused = SubsonicException("Wrong username or password", code = code, envelope = true)
             assertTrue(isAuthFailure(refused), "code $code")
-            assertEquals("The server refused the login. Sign in again in Sources.", syncErrorMessage(refused), "code $code")
+            assertEquals("Sign in again in Settings → Account.", syncErrorMessage(refused), "code $code")
         }
         val notAllowed = SubsonicException("Not authorized", code = 50, envelope = true)
         assertFalse(isAuthFailure(notAllowed))

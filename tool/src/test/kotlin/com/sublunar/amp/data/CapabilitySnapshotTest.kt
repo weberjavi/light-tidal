@@ -88,13 +88,13 @@ class CapabilitySnapshotTest {
             LOCAL, neither: Y...Y.Y.Y - | -
             LOCAL, MP3 only: Y.....Y.Y - | -
             LOCAL, no conversions: Y.....Y.Y - | -
-            QOBUZ, never asked: Y.YY.YY.. raw mp3 | raw mp3
-            QOBUZ, nothing missing: Y.YY.YY.. raw mp3 | raw mp3
-            QOBUZ, no probes: Y.YY.YY.. raw mp3 | raw mp3
-            QOBUZ, no copies: Y.YYY.Y.. raw mp3 | raw mp3
-            QOBUZ, neither: Y.YYY.Y.. raw mp3 | raw mp3
-            QOBUZ, MP3 only: Y.YY.YY.. raw mp3 | raw mp3
-            QOBUZ, no conversions: Y.YY.YY.. raw | raw
+            TIDAL, never asked: Y.Y...... raw aac | aac
+            TIDAL, nothing missing: Y.Y...... raw aac | aac
+            TIDAL, no probes: Y.Y...... raw aac | aac
+            TIDAL, no copies: Y.Y.Y.... raw aac | aac
+            TIDAL, neither: Y.Y.Y.... raw aac | aac
+            TIDAL, MP3 only: Y.Y...... raw aac | aac
+            TIDAL, no conversions: Y.Y...... raw aac | aac
             """.trimIndent(),
             snapshot.joinToString("\n"),
         )
@@ -116,8 +116,8 @@ class CapabilitySnapshotTest {
             SourceKind.JELLYFIN to "opus mp3 opus raw raw opus",
             // Nothing is converted here, so nothing chosen reads as the original.
             SourceKind.LOCAL to "raw mp3 opus flac raw opus",
-            // Qobuz downloads nothing; pinned as the screens would read it.
-            SourceKind.QOBUZ to "mp3 mp3 raw raw raw raw",
+            // TIDAL downloads nothing; pinned as the screens would read it.
+            SourceKind.TIDAL to "aac raw raw raw raw raw",
         )
         for (kind in SourceKind.entries) {
             val source = source(kind)

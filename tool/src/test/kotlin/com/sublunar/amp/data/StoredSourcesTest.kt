@@ -290,7 +290,7 @@ class StoredSourcesTest {
 
         // Records this build can't read: a kind a newer build added, a field
         // that can't be missing, and a null where a string has to be.
-        const val UNKNOWN_KIND = """{"id":"src-t1","kind":"TIDAL","name":"Tidal","token":"t"}"""
+        const val UNKNOWN_KIND = """{"id":"src-t1","kind":"FUTURE","name":"Future service","token":"t"}"""
         const val MISSING_NAME = """{"id":"src-n1","kind":"PLEX"}"""
         const val NULL_FOR_STR = """{"id":"src-z1","kind":"SUBSONIC","name":"Z","baseUrl":null}"""
 

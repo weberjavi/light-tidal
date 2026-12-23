@@ -79,6 +79,13 @@ internal object CatalogueResults {
     val filter = MutableStateFlow(CatalogueFilter.TOP)
     private var job: Job? = null
 
+    fun reset() {
+        job?.cancel()
+        filter.value = CatalogueFilter.TOP
+        state.value = State()
+        toppedFor = ""
+    }
+
     /** Search for [query] under [filter], after [waitMs] of no further typing. */
     fun show(query: String, filter: CatalogueFilter, waitMs: Long) {
         val q = query.trim()
@@ -174,7 +181,7 @@ internal fun SimpleLightScreen<*>.CatalogueResultsView(query: String, typing: Bo
         Box(Modifier.weight(1f)) {
             val hits = state.hits
             when {
-                hits.isEmpty() && state.failed -> EmptyState("Qobuz didn't answer. Pick a filter to try again.")
+                hits.isEmpty() && state.failed -> EmptyState("TIDAL didn't answer. Pick a filter to try again.")
                 hits.isEmpty() && state.loading -> CenteredNote("Searching…")
                 hits.isEmpty() && state.query.isNotEmpty() && state.current -> EmptyState("No results")
                 else -> {

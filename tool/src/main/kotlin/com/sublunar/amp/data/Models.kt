@@ -241,7 +241,8 @@ enum class StreamFormat(val id: String, val maxBitRate: Int?) {
      * the original (see MusicSource.supported).
      */
     FLAC("flac", null),
-    RAW("raw", null);
+    RAW("raw", null),
+    AAC("aac", 320);
 
     companion object {
         /**
@@ -260,7 +261,7 @@ enum class StreamFormat(val id: String, val maxBitRate: Int?) {
 /** Rough audio quality order, used to decide whether streaming beats a download. */
 val StreamFormat.qualityRank: Int
     get() = when (this) {
-        StreamFormat.MP3 -> 1
+        StreamFormat.MP3, StreamFormat.AAC -> 1
         StreamFormat.OPUS -> 2
         StreamFormat.FLAC -> 3
         StreamFormat.RAW -> 4

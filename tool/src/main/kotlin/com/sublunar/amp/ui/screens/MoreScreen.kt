@@ -16,7 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import com.sublunar.amp.App
-import com.sublunar.lobuz.BuildConfig
+import com.weberjavi.ebb.BuildConfig
 import com.sublunar.amp.data.ArtistAlbumOrder
 import com.sublunar.amp.data.StreamProxy
 import com.sublunar.amp.data.descendingByNature
@@ -392,9 +392,9 @@ class AboutScreen(sealed: SealedLightActivity) : AmpScreen<Unit>(sealed) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // A line higher than its place in the column; the rest stays put.
-                    AppText("LOBUZ", pxSp(LightType.HEADING_PX), modifier = Modifier.offset(y = -px(LightType.DETAIL_LINE_PX)))
+                    AppText("EBB", pxSp(LightType.HEADING_PX), modifier = Modifier.offset(y = -px(LightType.DETAIL_LINE_PX)))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        AppText("by sublunarian", pxSp(BYLINE_PX), dim = true)
+                        AppText("for TIDAL", pxSp(BYLINE_PX), dim = true)
                         AppText("Version ${BuildConfig.VERSION_NAME}", pxSp(LightType.DETAIL_PX), dim = true)
                     }
                 }

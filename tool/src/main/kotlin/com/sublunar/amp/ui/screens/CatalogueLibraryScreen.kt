@@ -102,7 +102,7 @@ class CatalogueLibraryScreen(sealed: SealedLightActivity, private val category: 
                 )
             }
             when {
-                shown == null && failed.value -> EmptyState("Qobuz didn't answer")
+                shown == null && failed.value -> EmptyState("TIDAL didn't answer")
                 shown == null -> CenteredNote("Loading…")
                 shown.isEmpty() && category != HomeCategory.PLAYLISTS -> EmptyState(emptyNote())
                 else -> {
@@ -236,11 +236,11 @@ private val NAME_ORDERS = setOf(NAME.id, RELEASE.id, ARTIST.id, LABEL.id)
 
 private fun sortsOf(category: HomeCategory): PageSorts = when (category) {
     HomeCategory.PLAYLISTS -> PageSorts(listOf(ADDED, UPDATED, PLAYED, CUSTOM, NAME), ADDED)
-    HomeCategory.SONGS -> PageSorts(listOf(ADDED, PLAYED, DATE, NAME, RELEASE, ARTIST, LABEL), ADDED)
-    HomeCategory.ALBUMS -> PageSorts(listOf(ADDED, PLAYED, DATE, NAME, ARTIST, LABEL), ADDED)
-    HomeCategory.ARTISTS -> PageSorts(listOf(ADDED, PLAYED, NAME), NAME)
-    HomeCategory.FAVORITES -> PageSorts(listOf(ADDED, PLAYED, NAME), PLAYED)
-    else -> PageSorts(listOf(ADDED, PLAYED, NAME), ADDED)
+    HomeCategory.SONGS -> PageSorts(listOf(ADDED, NAME, RELEASE, ARTIST), ADDED)
+    HomeCategory.ALBUMS -> PageSorts(listOf(ADDED, DATE, NAME, ARTIST), ADDED)
+    HomeCategory.ARTISTS -> PageSorts(listOf(ADDED, NAME), NAME)
+    HomeCategory.FAVORITES -> PageSorts(listOf(ADDED, NAME), ADDED)
+    else -> PageSorts(listOf(ADDED, NAME), ADDED)
 }
 
 /**
@@ -263,7 +263,7 @@ private fun sortedHits(
         else -> library?.releasedAt?.get(hit.key) ?: 0L
     }
     val natural = when (sort.id) {
-        ADDED.id -> compareByDescending<CatalogueHit> { (it as? CatalogueHit.OfPlaylist)?.playlist?.createdAt ?: 0L }.then(asRead)
+        ADDED.id -> compareByDescending<CatalogueHit> { (it as? CatalogueHit.OfPlaylist)?.playlist?.createdAt ?: library?.addedAt?.get(it.key) ?: 0L }.then(asRead)
         PLAYED.id -> compareByDescending<CatalogueHit> { playedAt(it) }.then(asRead)
         DATE.id -> compareByDescending<CatalogueHit> { releasedAt(it) }.then(asRead)
         UPDATED.id -> compareByDescending<CatalogueHit> { (it as? CatalogueHit.OfPlaylist)?.playlist?.updatedAt ?: 0L }.then(asRead)
@@ -286,6 +286,15 @@ private fun nameKey(hit: CatalogueHit, order: String, library: CatalogueLibrary?
         else -> null
     } ?: if (order == NAME.id || order == RELEASE.id) searchEntry(hit).title else ""
     return titleKey(name)
+}
+
+internal fun forgetCataloguePages() {
+    lastShown.clear()
+    lastLibrary = null
+    LibrarySearchState.library = null
+    LibrarySearchState.entries.value = null
+    LibrarySearchState.searching.value = false
+    CatalogueResults.reset()
 }
 
 private const val ALL_SORT = "all.sort"

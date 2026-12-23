@@ -15,11 +15,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import java.io.File
 
-/**
- * Lobuz's own choices, kept in a file of their own rather than among Amp's
- * settings: how each catalogue list is sorted and shown. Remembered for good,
- * each by its key.
- */
+/** View and sort preferences for the catalogue lists, keyed by page. */
 object CataloguePrefs {
     private var file: File? = null
     private val writing = Mutex()
@@ -29,10 +25,10 @@ object CataloguePrefs {
 
     /** Read once at start: a few lines, so the first page shows its choices. */
     fun attach(filesDir: File) {
-        file = File(filesDir, "lobuz-choices.json")
+        file = File(filesDir, "ebb-choices.json")
         state.value = runCatching {
             file?.takeIf { it.exists() }?.readText()?.let { serverJson.decodeFromString(SERIALIZER, it) }
-        }.onFailure { Log.w("AmpLife", "Lobuz choices unread: ${it.logName()}") }.getOrNull().orEmpty()
+        }.onFailure { Log.w("AmpLife", "Ebb choices unread: ${it.logName()}") }.getOrNull().orEmpty()
     }
 
     fun set(key: String, value: String) {
@@ -40,7 +36,7 @@ object CataloguePrefs {
         App.scope.launch(Dispatchers.IO) {
             writing.withLock {
                 runCatching { file?.writeText(serverJson.encodeToString(SERIALIZER, state.value)) }
-                    .onFailure { Log.w("AmpLife", "Lobuz choices not kept: ${it.logName()}") }
+                    .onFailure { Log.w("AmpLife", "Ebb choices not kept: ${it.logName()}") }
             }
         }
     }

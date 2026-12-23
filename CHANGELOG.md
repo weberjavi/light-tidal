@@ -1,5 +1,13 @@
 # Changelog
 
+## Ebb 0.1.0
+
+- Forked Lobuz with a separate Light Phone app ID and TIDAL account pairing.
+- Added TIDAL search, saved music, playlists, track radio and lyrics.
+- Added progressive streaming with lossless and AAC quality options.
+
+## Lobuz history
+
 ## 0.9.3
 
 ### Added

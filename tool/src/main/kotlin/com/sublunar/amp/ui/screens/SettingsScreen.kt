@@ -45,6 +45,7 @@ internal fun formatLabel(format: StreamFormat, source: MusicSource?): String {
     val kbps = source?.kbps(format) ?: format.maxBitRate
     return when (format) {
         StreamFormat.MP3 -> "MP3 ($kbps kbps)"
+        StreamFormat.AAC -> "AAC ($kbps kbps)"
         StreamFormat.OPUS -> "Opus ($kbps kbps)"
         StreamFormat.FLAC -> "FLAC (lossless)"
         StreamFormat.RAW -> "Original file"
@@ -64,11 +65,10 @@ class SettingsScreen(sealed: SealedLightActivity) : AmpScreen<Unit>(sealed) {
 
         ListScreen(onBack = { goBack() }, title = "Settings", headingRows = true) {
             ScrollableList {
-                // Lobuz: Account in Sources' place, which went with Sync.
                 if (hasServers) item { TextRow(title = "Account") { go { AccountScreen(it) } } }
                 item { TextRow(title = "Library") { go { LibrarySettingsScreen(it) } } }
                 item { TextRow(title = "Data") { go { CellularScreen(it) } } }
-                if (hasServers) {
+                if (sources.any { it.supportsDownloads }) {
                     item { TextRow(title = "Downloads") { go { DownloadSettingsScreen(it) } } }
                 }
                 item { TextRow(title = "About") { go { AboutScreen(it) } } }

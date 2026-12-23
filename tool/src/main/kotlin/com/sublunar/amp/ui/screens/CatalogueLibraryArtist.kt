@@ -131,7 +131,7 @@ class CatalogueLibraryArtistScreen(
                         }
                     }
                     when {
-                        shown == null && failed.value -> item(key = "note") { CenteredNote("Qobuz didn't answer") }
+                        shown == null && failed.value -> item(key = "note") { CenteredNote("TIDAL didn't answer") }
                         shown == null -> item(key = "note") { CenteredNote("Loading…") }
                     }
                     if (tracks.isNotEmpty()) item(key = "tracks") { ShelfHeading("Added Tracks", first = true, onSeeAll = null) }
@@ -170,7 +170,7 @@ class CatalogueLibraryArtistScreen(
                 } catch (e: Exception) {
                     Log.w("AmpSync", "label follow failed: ${e.logName()}")
                     Catalogue.followedHere(key, !follow)
-                    App.tell("Qobuz didn't answer")
+                    App.tell("TIDAL didn't answer")
                 }
             } else {
                 App.library.setArtistLiked(name, follow)
