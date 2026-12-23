@@ -11,7 +11,7 @@ A TIDAL player for the Light Phone III, forked from [Lobuz](https://github.com/s
 
 The screenshots show the LightOS emulator with a fictional library and a local test track.
 
-**Experimental build 0.1.0** requires a paid TIDAL subscription. The emulator test covered pairing with synthetic credentials, search, library sync, FLAC playback, seeking and queue restoration. Live subscriber playback and a physical Light Phone III still need testing.
+**Experimental build 0.1.1** requires a paid TIDAL subscription. Sign-in, search, playlists and streaming have worked on a physical Light Phone III with 0.1.0. The updated library reader has automated tests for slow, unavailable and incomplete responses.
 
 ## Install on your phone
 
@@ -41,6 +41,12 @@ If you downloaded only the script, run `uv run --script pair.py` from its folder
 The helper uses [python-tidal](https://github.com/tamland/python-tidal) for device authorization. It serves one encrypted session over the local network. The QR code supplies the decryption key separately. Ebb verifies the account with TIDAL and protects the stored session with Android Keystore.
 
 If a VPN selects the wrong adapter, pass `--host 192.168.1.20` with your computer’s actual Wi-Fi IPv4 address. Guest networks may block connections between devices. If a code expires, run the helper again. If TIDAL declines session renewal, use **Settings → Account → Sign in again**. Use **Log Out** before switching accounts.
+
+## Finding your music
+
+- **Tracks** shows songs you liked on TIDAL. **Releases** shows albums you saved. Adding a song to a playlist alone keeps it under **Playlists**.
+- **Following** lists artists you follow. **Artists** also includes artists credited on your saved music.
+- Tracks, Releases and Following can show the first page while the rest loads. If a list stops partway through, reopen it to retry. If TIDAL asks you to wait, give it time before trying again.
 
 ## What you can try
 

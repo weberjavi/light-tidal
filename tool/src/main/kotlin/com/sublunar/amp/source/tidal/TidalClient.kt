@@ -12,6 +12,7 @@ import com.sublunar.amp.data.CatalogueProfile
 import com.sublunar.amp.data.CatalogueReleaseInfo
 import com.sublunar.amp.data.CatalogueSection
 import com.sublunar.amp.data.CatalogueServer
+import com.sublunar.amp.data.HomeCategory
 import com.sublunar.amp.data.LikeTarget
 import com.sublunar.amp.data.LyricLine
 import com.sublunar.amp.data.Lyrics
@@ -27,36 +28,24 @@ import io.ktor.http.HttpMethod
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 internal class TidalClient(private val api: TidalApi, private val userId: String) : MusicServer, CatalogueServer {
     private val favorites = "users/" + segment(userId) + "/favorites"
     private val playlists = TidalPlaylists(api, userId)
     private val streams = TidalStreams(api)
-    private val libraryLock = Mutex()
-    private var collection: CatalogueLibrary? = null
-    private var loadedAt = 0L
+    private val saved = TidalFavorites(api, favorites)
+    @Volatile private var knownArtists: List<CatalogueArtist> = emptyList()
 
     override fun close() = api.close()
     override suspend fun ping() { api.call("sessions", quick = true) }
     override suspend fun getMusicFolders(): List<MusicFolder> = emptyList()
 
-    override suspend fun catalogueLibrary(): CatalogueLibrary = libraryLock.withLock {
-        collection?.takeIf { System.nanoTime() - loadedAt < 60_000_000_000L }?.let { return it }
-        coroutineScope {
-            val tracks = async { api.pages("$favorites/tracks") }
-            val albums = async { api.pages("$favorites/albums") }
-            val artists = async { api.pages("$favorites/artists") }
-            libraryOf(tracks.await(), albums.await(), artists.await()).also {
-                collection = it
-                loadedAt = System.nanoTime()
-            }
-        }
-    }
+    override fun cataloguePreview(category: HomeCategory) = saved.preview(category)
 
-    override suspend fun catalogueRecent(): List<CatalogueHit> {
-        val library = catalogueLibrary()
+    override suspend fun catalogueLibrary(category: HomeCategory?): CatalogueLibrary =
+        saved.read(category).also { if (category == null || category == HomeCategory.ARTISTS) knownArtists = it.artists }
+
+    override suspend fun catalogueRecent(library: CatalogueLibrary): List<CatalogueHit> {
         val lists = playlists.all()
         return (library.favorites + library.following + lists).sortedByDescending {
             if (it is CatalogueHit.OfPlaylist) it.playlist.createdAt else library.addedAt[it.key] ?: 0L
@@ -65,10 +54,11 @@ internal class TidalClient(private val api: TidalApi, private val userId: String
 
     // Only sync saved albums in full. Fetching every album behind a liked song
     // would turn a library of singles into thousands of extra network requests.
-    override suspend fun getAllAlbums(musicFolderId: String?) = catalogueLibrary().releases
+    override suspend fun getAllAlbums(musicFolderId: String?) =
+        saved.read(HomeCategory.ALBUMS, requireComplete = true).releases
 
     override suspend fun getStarred(musicFolderId: String?): Starred {
-        val library = catalogueLibrary()
+        val library = saved.read(requireComplete = true)
         return Starred(
             library.tracks.mapTo(hashSetOf()) { it.id },
             library.releases.mapTo(hashSetOf()) { it.id },
@@ -80,18 +70,15 @@ internal class TidalClient(private val api: TidalApi, private val userId: String
         catalogueLibrary().artists.map { ArtistRef(it.id, it.name, it.imageId) }
 
     override suspend fun setLiked(target: LikeTarget, id: String, liked: Boolean) {
-        val kind = when (target) {
-            LikeTarget.SONG -> "track"
-            LikeTarget.ALBUM -> "album"
-            LikeTarget.ARTIST -> "artist"
-        }
+        val kind = target.resource
         val path = "$favorites/" + kind + "s"
         if (liked) {
             api.call(path, method = HttpMethod.Post, fields = listOf(kind + "Id" to segment(id)))
         } else {
             api.call(path + "/" + segment(id), method = HttpMethod.Delete)
         }
-        libraryLock.withLock { collection = null }
+        saved.invalidate(target)
+        knownArtists = emptyList()
         Catalogue.libraryChanged()
     }
 
@@ -125,7 +112,7 @@ internal class TidalClient(private val api: TidalApi, private val userId: String
     }
 
     override suspend fun catalogueArtistId(name: String): String? {
-        libraryLock.withLock { collection?.artists?.find { it.name.equals(name, true) }?.let { return it.id } }
+        knownArtists.find { it.name.equals(name, true) }?.let { return it.id }
         return searchCatalogue(name, CatalogueFilter.ARTISTS, 0).hits.filterIsInstance<CatalogueHit.OfArtist>()
             .firstOrNull { it.artist.name.equals(name, true) }?.artist?.id
     }

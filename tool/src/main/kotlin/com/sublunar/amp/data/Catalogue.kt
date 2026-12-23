@@ -4,6 +4,7 @@ import com.sublunar.amp.log.Log
 import com.sublunar.amp.log.logName
 import com.sublunar.amp.source.serverJson
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -150,11 +151,14 @@ interface CatalogueServer {
     /** The catalogue's id for an artist a song or album names; null when it has none by that name. */
     suspend fun catalogueArtistId(name: String): String?
 
-    /** The account's library, as the catalogue's own apps show it. */
-    suspend fun catalogueLibrary(): CatalogueLibrary
+    /** An early batch for a single list while its remaining pages load, including during a background sync. */
+    fun cataloguePreview(category: HomeCategory): Flow<CatalogueLibrary>
+
+    /** Read the lists a page uses, or the whole library for a cross-category search. */
+    suspend fun catalogueLibrary(category: HomeCategory? = null): CatalogueLibrary
 
     /** All of the library in one list, newest first: what was added and followed, and the playlists. */
-    suspend fun catalogueRecent(): List<CatalogueHit>
+    suspend fun catalogueRecent(library: CatalogueLibrary): List<CatalogueHit>
 
     /** What the account bought, releases and tracks together, newest first. */
     suspend fun cataloguePurchases(): List<CatalogueHit> = emptyList()

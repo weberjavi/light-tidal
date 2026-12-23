@@ -7,6 +7,7 @@ import com.sublunar.amp.data.CatalogueFilter
 import com.sublunar.amp.data.CatalogueHit
 import com.sublunar.amp.data.CatalogueLibrary
 import com.sublunar.amp.data.CataloguePage
+import com.sublunar.amp.data.LikeTarget
 import com.sublunar.amp.data.Playlist
 import com.sublunar.amp.data.ReleaseType
 import com.sublunar.amp.data.Track
@@ -133,39 +134,50 @@ internal fun JsonObject.searchPage(filter: CatalogueFilter, offset: Int, userId:
     return CataloguePage(hits, next)
 }
 
-/** The collection endpoints wrap each resource with the time it was saved. */
-internal fun libraryOf(tracks: List<JsonObject>, albums: List<JsonObject>, artists: List<JsonObject>): CatalogueLibrary {
+internal class SavedFavorite(
+    val hit: CatalogueHit,
+    val added: Long,
+    val released: Long?,
+    val artists: List<CatalogueArtist>,
+)
+
+internal fun JsonObject.savedFavorite(target: LikeTarget): SavedFavorite? {
+    val resource = item()
+    val hit = when (target) {
+        LikeTarget.SONG -> CatalogueHit.OfTrack(resource.track(liked = true) ?: return null)
+        LikeTarget.ALBUM -> CatalogueHit.OfRelease(resource.album(liked = true) ?: return null)
+        LikeTarget.ARTIST -> CatalogueHit.OfArtist(resource.artist() ?: return null)
+    }
+    val date = (resource.obj("album") ?: resource).date()?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
+    val artists = if (hit is CatalogueHit.OfArtist) listOf(hit.artist) else resource.credits()
+    return SavedFavorite(hit, time("created"), date, artists)
+}
+
+internal fun libraryOf(saved: List<SavedFavorite>): CatalogueLibrary {
     val added = mutableMapOf<String, Long>()
     val released = mutableMapOf<String, Long>()
     val credits = mutableMapOf<String, Set<String>>()
     val people = mutableMapOf<String, CatalogueArtist>()
-    fun save(row: JsonObject, hit: CatalogueHit): CatalogueHit {
-        val time = row.time("created")
-        added[hit.key] = time
-        val resource = row.item()
-        (resource.obj("album") ?: resource).date()?.let {
-            released[hit.key] = it.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-        }
-        val names = if (hit is CatalogueHit.OfArtist) listOf(hit.artist) else resource.credits()
-        credits[hit.key] = names.mapTo(mutableSetOf()) { it.id }
-        for (person in names) {
-            val key = "ar-" + person.id
-            added[key] = maxOf(added[key] ?: 0L, time)
+    val hits = saved.sortedByDescending { it.added }.distinctBy { it.hit.key }.map { row ->
+        val key = row.hit.key
+        added[key] = maxOf(added[key] ?: 0L, row.added)
+        row.released?.let { released[key] = it }
+        credits[key] = row.artists.mapTo(mutableSetOf()) { it.id }
+        for (person in row.artists) {
+            val artistKey = "ar-" + person.id
+            added[artistKey] = maxOf(added[artistKey] ?: 0L, row.added)
             if (people[person.id]?.imageId == null) people[person.id] = person
         }
-        return hit
+        row.hit
     }
-    val following = artists.mapNotNull { row -> row.item().artist()?.let { save(row, CatalogueHit.OfArtist(it)) } }
-    val favorites = (
-        tracks.mapNotNull { row -> row.item().track(liked = true)?.let { save(row, CatalogueHit.OfTrack(it)) } } +
-            albums.mapNotNull { row -> row.item().album(liked = true)?.let { save(row, CatalogueHit.OfRelease(it)) } }
-        ).distinctBy { it.key }.sortedByDescending { added[it.key] }
+    val following = hits.filterIsInstance<CatalogueHit.OfArtist>()
+    val favorites = hits.filterNot { it is CatalogueHit.OfArtist }
     val releases = favorites.filterIsInstance<CatalogueHit.OfRelease>().map { it.album }
     Catalogue.keep(releases)
     return CatalogueLibrary(
         tracks = favorites.filterIsInstance<CatalogueHit.OfTrack>().map { it.track },
         releases = releases, artists = people.values.sortedByDescending { added["ar-" + it.id] },
-        favorites = favorites, following = following.distinctBy { it.key }.sortedByDescending { added[it.key] },
+        favorites = favorites, following = following,
         addedAt = added, artistsOf = credits, releasedAt = released,
     )
 }

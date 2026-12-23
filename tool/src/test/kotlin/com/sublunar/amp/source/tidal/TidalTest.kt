@@ -2,6 +2,7 @@ package com.sublunar.amp.source.tidal
 
 import com.sublunar.amp.data.CatalogueFilter
 import com.sublunar.amp.data.CatalogueHit
+import com.sublunar.amp.data.HomeCategory
 import com.sublunar.amp.data.LikeTarget
 import com.sublunar.amp.data.RefusedWrite
 import com.sublunar.amp.data.StreamFormat
@@ -14,7 +15,11 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
@@ -123,7 +128,118 @@ class TidalTest {
         client.setLiked(LikeTarget.SONG, "28", true)
         assertEquals(listOf("trackId" to "28"), api.writes.single())
         client.catalogueLibrary()
-        assertEquals(9, api.calls.size)
+        // Liking a track invalidates just tracks. Both other lists stay warm.
+        assertEquals(7, api.calls.size)
+        assertEquals(1, api.calls.count { it.endsWith("/albums") })
+        assertEquals(1, api.calls.count { it.endsWith("/artists") })
+    }
+
+    @Test
+    fun openingOneListIsIndependentOfTheOthers() = runBlocking {
+        val api = Fake { path, _ ->
+            when (path) {
+                "users/42/favorites/tracks" -> """{"items":[{"item":$track}]}"""
+                "users/42/favorites/albums" -> """{"items":[{"item":$album}]}"""
+                "users/42/favorites/artists" -> throw TidalFailure(503)
+                else -> error(path)
+            }
+        }
+        val client = TidalClient(api, "42")
+        assertEquals(listOf("27"), client.catalogueLibrary(HomeCategory.SONGS).tracks.map { it.id })
+        assertEquals(listOf("GET users/42/favorites/tracks"), api.calls)
+        assertEquals(listOf("52"), client.catalogueLibrary(HomeCategory.ALBUMS).releases.map { it.id })
+        assertEquals(2, api.calls.size)
+        assertEquals(503, assertFailsWith<TidalFailure> { client.catalogueLibrary(HomeCategory.FOLLOWING) }.status)
+        assertEquals(setOf("al-52", "tr-27"), client.catalogueLibrary().favorites.map { it.key }.toSet())
+        assertFailsWith<TidalFailure> { client.getStarred() }
+        assertEquals(listOf("52"), client.getAllAlbums().map { it.id })
+    }
+
+    @Test
+    fun skippedRowsOccupyOffsetsAndLaterPagesRemainBrowsable() = runBlocking {
+        val api = Fake { path, params ->
+            assertEquals("users/42/favorites/tracks", path)
+            when (params["offset"]) {
+                "0" -> """{"items":[null,{"item":null},{"item":$track}],"totalNumberOfItems":5}"""
+                "3" -> """{"items":[{"item":$track},{"item":{"id":28,"title":"Other"}}],"totalNumberOfItems":5}"""
+                else -> error("Wrong page offset")
+            }
+        }
+        val library = TidalClient(api, "42").catalogueLibrary(HomeCategory.SONGS)
+        assertEquals(listOf("27", "28"), library.tracks.map { it.id })
+        assertEquals(2, api.calls.size)
+    }
+
+    @Test
+    fun laterPageFailureLeavesMusicBrowsableButCannotPruneSavedAlbums() = runBlocking {
+        var recovered = false
+        val api = Fake { path, params ->
+            assertEquals("users/42/favorites/albums", path)
+            when (params["offset"]) {
+                "0" -> """{"items":[{"item":$album}],"totalNumberOfItems":2}"""
+                "1" -> if (recovered) """{"items":[{"item":{"id":77,"title":"Other"}}],"totalNumberOfItems":2}"""
+                    else """{"items":[],"totalNumberOfItems":2}"""
+                else -> error("Wrong page offset")
+            }
+        }
+        val client = TidalClient(api, "42")
+        assertEquals(listOf("52"), client.catalogueLibrary(HomeCategory.ALBUMS).releases.map { it.id })
+        assertFailsWith<java.io.IOException> { client.getAllAlbums() }
+        recovered = true
+        assertEquals(listOf("52", "77"), client.getAllAlbums().map { it.id })
+        assertEquals(6, api.calls.size)
+    }
+
+    @Test
+    fun outageAndCancellationNeverBecomeAnEmptyLibrary() = runBlocking {
+        val api = Fake { _, _ -> throw TidalFailure(429) }
+        val client = TidalClient(api, "42")
+        assertEquals(429, assertFailsWith<TidalFailure> { client.catalogueLibrary() }.status)
+        val cancelled = Fake { _, _ -> throw kotlinx.coroutines.CancellationException() }
+        assertFailsWith<kotlinx.coroutines.CancellationException> { TidalClient(cancelled, "42").catalogueLibrary() }
+        Unit
+    }
+
+    @Test
+    fun firstPageIsAvailableWhileBackgroundSyncWaitsForPageTwo() = runBlocking {
+        val pageTwo = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        val api = object : TidalApi {
+            override suspend fun call(
+                path: String, params: Params, method: HttpMethod, fields: Params, etag: String?, quick: Boolean,
+            ): Reply {
+                if (!path.endsWith("/tracks")) return Reply(json("""{"items":[]}"""))
+                if (params.toMap()["offset"] == "0") {
+                    return Reply(json("""{"items":[{"item":$track}],"totalNumberOfItems":2}"""))
+                }
+                pageTwo.complete(Unit)
+                resume.await()
+                return Reply(json("""{"items":[{"item":{"id":28,"title":"Other"}}],"totalNumberOfItems":2}"""))
+            }
+        }
+        val client = TidalClient(api, "42")
+        withTimeout(3000) {
+            val sync = async { client.getStarred() }
+            pageTwo.await()
+            val preview = client.cataloguePreview(HomeCategory.SONGS).first()
+            assertEquals(listOf("27"), preview.tracks.map { it.id })
+            assertFalse(sync.isCompleted)
+            val albums = client.catalogueLibrary(HomeCategory.ALBUMS)
+            assertTrue(albums.releases.isEmpty())
+            resume.complete(Unit)
+            assertEquals(setOf("27", "28"), sync.await().songIds)
+            assertEquals(listOf("27", "28"), client.catalogueLibrary(HomeCategory.SONGS).tracks.map { it.id })
+        }
+    }
+
+    @Test
+    fun malformedAlbumCannotWipeTheLocalAlbumIndex() = runBlocking {
+        val client = TidalClient(Fake { _, _ ->
+            """{"items":[{"item":$album},{"item":null}],"totalNumberOfItems":2}"""
+        }, "42")
+        assertEquals(listOf("52"), client.catalogueLibrary(HomeCategory.ALBUMS).releases.map { it.id })
+        assertFailsWith<java.io.IOException> { client.getAllAlbums() }
+        Unit
     }
 
     @Test

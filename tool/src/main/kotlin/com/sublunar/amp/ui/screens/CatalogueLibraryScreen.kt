@@ -20,6 +20,7 @@ import com.sublunar.amp.data.CatalogueHit
 import com.sublunar.amp.data.CatalogueLibrary
 import com.sublunar.amp.data.CatalogueServer
 import com.sublunar.amp.data.HomeCategory
+import com.sublunar.amp.data.ServerException
 import com.sublunar.amp.log.Log
 import com.sublunar.amp.log.logName
 import com.sublunar.amp.ui.components.AppHeader
@@ -27,6 +28,9 @@ import com.sublunar.amp.ui.components.CenteredNote
 import com.sublunar.amp.ui.components.EmptyState
 import com.thelightphone.sdk.SealedLightActivity
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.remember
 import com.sublunar.amp.ui.components.HeaderAction
 import com.sublunar.amp.ui.components.AppIcons
@@ -44,27 +48,39 @@ class CatalogueLibraryScreen(sealed: SealedLightActivity, private val category: 
     // from the last time the list showed, so it opens at once.
     private val hits = mutableStateOf(lastShown[category])
     private val library = mutableStateOf(lastLibrary)
-    private val failed = mutableStateOf(false)
+    private val failure = mutableStateOf<String?>(null)
 
     @Composable
     override fun Content() {
         val changes by Catalogue.libraryChanges.collectAsState()
         val playlists by App.playlists.allPlaylists.collectAsState()
-        LaunchedEffect(changes) {
-            val catalogue = App.serverClient.value as? CatalogueServer ?: return@LaunchedEffect
+        val client by App.serverClient.collectAsState()
+        LaunchedEffect(changes, client) {
+            val catalogue = client as? CatalogueServer ?: return@LaunchedEffect
+            if (category == HomeCategory.PLAYLISTS) {
+                App.playlists.refreshPlaylists()
+                return@LaunchedEffect
+            }
             try {
-                val read = catalogue.catalogueLibrary()
+                val (read, rows) = withContext(Dispatchers.Default) {
+                    val read = catalogue.catalogueLibrary(category)
+                    read to catalogue.read(read)
+                }
                 library.value = read.also { lastLibrary = it }
-                if (category != HomeCategory.PLAYLISTS) hits.value = catalogue.read(read).also { lastShown[category] = it }
-                failed.value = false
+                hits.value = rows.also { lastShown[category] = it }
+                failure.value = null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("AmpSync", "catalogue library failed: ${e.logName()}")
-                failed.value = true
+                failure.value = when (val status = (e as? ServerException)?.status) {
+                    401 -> "Sign in again in Settings → Account"
+                    429 -> "TIDAL asked Ebb to wait. Try again later."
+                    null -> "Couldn’t load ${category.title}. Reopen to retry."
+                    else -> "Couldn’t load ${category.title} (HTTP $status)"
+                }
             }
         }
-        if (category == HomeCategory.PLAYLISTS) LaunchedEffect(Unit) { App.playlists.refreshPlaylists() }
         val anchor = "catalogue-library:${category.name}"
         val sorts = sortsOf(category)
         val sortKey = if (category == HomeCategory.RECENT) ALL_SORT else "library.${category.name.lowercase()}.sort"
@@ -75,12 +91,16 @@ class CatalogueLibraryScreen(sealed: SealedLightActivity, private val category: 
         val playlistPlays = App.settings.playlistPlays.state.collectAsState().value[sourceId].orEmpty()
         val coversHidden by App.hideArtwork.collectAsState()
         val photosHidden by App.hideArtistImages.collectAsState()
+        // Sync may already own the request. Show its first page without starting a second fetch.
+        val preview by remember(client, category) {
+            (client as? CatalogueServer)?.cataloguePreview(category) ?: emptyFlow()
+        }.collectAsState(initial = null)
         val read = if (category == HomeCategory.PLAYLISTS) {
             remember(playlists) { playlists.map { CatalogueHit.OfPlaylist(it, owner = "") } }
         } else {
-            hits.value
+            hits.value ?: remember(preview) { preview?.let { hitsOf(it) } }
         }
-        val lib = library.value
+        val lib = if (hits.value == null) preview else library.value
         val shown = remember(read, sort, lib, playlistPlays) { read?.let { sortedHits(it, sort, lib, playlistPlays) } }
         val named = sort.id in NAME_ORDERS
         // Songs, held, offer Select, as a release's do: then ticked, and acted on together from the bar.
@@ -102,7 +122,7 @@ class CatalogueLibraryScreen(sealed: SealedLightActivity, private val category: 
                 )
             }
             when {
-                shown == null && failed.value -> EmptyState("TIDAL didn't answer")
+                shown.isNullOrEmpty() && failure.value != null -> EmptyState(failure.value.orEmpty())
                 shown == null -> CenteredNote("Loading…")
                 shown.isEmpty() && category != HomeCategory.PLAYLISTS -> EmptyState(emptyNote())
                 else -> {
@@ -184,7 +204,7 @@ class CatalogueLibraryScreen(sealed: SealedLightActivity, private val category: 
     }
 
     private suspend fun CatalogueServer.read(library: CatalogueLibrary): List<CatalogueHit> = when (category) {
-        HomeCategory.RECENT -> catalogueRecent()
+        HomeCategory.RECENT -> catalogueRecent(library)
         HomeCategory.PURCHASED -> cataloguePurchases()
         else -> hitsOf(library)
     }
@@ -199,8 +219,8 @@ class CatalogueLibraryScreen(sealed: SealedLightActivity, private val category: 
     }
 
     private fun emptyNote(): String = when (category) {
-        HomeCategory.SONGS -> "No tracks in your library"
-        HomeCategory.ALBUMS -> "No releases in your library"
+        HomeCategory.SONGS -> "No liked tracks on TIDAL"
+        HomeCategory.ALBUMS -> "No saved albums on TIDAL"
         HomeCategory.ARTISTS -> "No artists in your library"
         HomeCategory.FOLLOWING -> "You don't follow anyone yet"
         HomeCategory.RECENT -> "Your library is empty"

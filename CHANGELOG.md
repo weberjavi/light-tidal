@@ -1,5 +1,11 @@
 # Changelog
 
+## Ebb 0.1.1
+
+- Load Tracks, Releases and Following independently and show the first page while the rest loads.
+- Keep readable favorites visible after a failed page. Skip local album removal and like reconciliation when their respective lists are incomplete.
+- Show a clearer message when TIDAL refuses a library request.
+
 ## Ebb 0.1.0
 
 - Forked Lobuz with a separate Light Phone app ID and TIDAL account pairing.
